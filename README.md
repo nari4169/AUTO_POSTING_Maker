@@ -1,4 +1,4 @@
-이코드의 가이드북은 나래 링크에서 볼 수 있어요.
+이코드의 가이드북은 아래 링크에서 볼 수 있어요.
 
 https://litt.ly/billcorea?utm_source=threads&utm_medium=social&utm_content=link_in_bio&fbclid=ZgZXh0bgNhZW0CMTEAcGRvZgRzcnRjBmFwcF9pZBAzNDE5NjI4MzA1MDI1OTE3AEOoxhcBgBT5ONFahDh79XvqRS5515fYFxZI4FXhBDU8FE1R2wbffFgZ5GVhNwlppf4_aem_WrAC6qNgInhZgElMGi2Nsg
 
