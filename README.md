@@ -1,3 +1,8 @@
+이코드의 가이드북은 나래 링크에서 볼 수 있어요.
+
+https://litt.ly/billcorea?utm_source=threads&utm_medium=social&utm_content=link_in_bio&fbclid=ZgZXh0bgNhZW0CMTEAcGRvZgRzcnRjBmFwcF9pZBAzNDE5NjI4MzA1MDI1OTE3AEOoxhcBgBT5ONFahDh79XvqRS5515fYFxZI4FXhBDU8FE1R2wbffFgZ5GVhNwlppf4_aem_WrAC6qNgInhZgElMGi2Nsg
+
+
 # 라즈베리파이 SNS 자동 글쓰기 — 예제 소스
 
 전자책 『라즈베리파이 한 대로 만드는 SNS·블로그 자동 글쓰기』의 예제 코드입니다.
