@@ -1,6 +1,7 @@
 """글감 소스 — "무엇을 올릴까"를 담당하는 교체 가능한 부분.
 
-기본은 내가 직접 쓴 content/posts.json 이고, SOURCE_TYPE=rss 로 바꾸면 RSS 글을 글감으로 씁니다.
+기본은 내가 직접 쓴 content/posts.json 이고, SOURCE_TYPE=rss 로 바꾸면 RSS 글을,
+SOURCE_TYPE=shopping_connect 로 바꾸면 네이버 쇼핑 커넥트 상품(shopping_connect 폴더)을 글감으로 씁니다.
 나만의 소스(쇼핑 API, 뉴스 크롤링 등)를 붙이고 싶다면 Item 리스트만 돌려주는 함수를 만들면 됩니다.
 """
 from __future__ import annotations
@@ -105,7 +106,10 @@ def get_items() -> list[Item]:
         return load_rss_items()
     if source == "json":
         return load_json_items()
-    raise ConfigError(f"SOURCE_TYPE 은 json 또는 rss 여야 합니다: {source!r}")
+    if source == "shopping_connect":   # 후속편: 네이버 쇼핑 커넥트 상품(shopping_connect.fetch 로 받아 둔 파일)
+        from shopping_connect.items import load_items
+        return load_items()
+    raise ConfigError(f"SOURCE_TYPE 은 json, rss, shopping_connect 중 하나여야 합니다: {source!r}")
 
 
 def skip_reason(item_id: str, store) -> str:

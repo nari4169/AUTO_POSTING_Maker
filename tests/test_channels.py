@@ -360,3 +360,42 @@ def test_disclosure_off_in_all_channels(monkeypatch):
     assert "수수료" not in caption_for(item, "대본")
     from threads.content import build_post
     assert "수수료" not in build_post(item, use_ai=False).reply
+
+
+def test_headed_browser_without_display_gives_clear_error(monkeypatch):
+    from common.config import ConfigError
+    from naver import browser
+    monkeypatch.setattr(browser.sys, "platform", "linux")
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    with pytest.raises(ConfigError, match="xvfb-run"):
+        browser.launch_browser(object(), headless=False)
+    browser._check_display(True)                       # 화면 없는 실행은 그대로 허용
+    monkeypatch.setenv("DISPLAY", ":0")
+    browser._check_display(False)
+
+
+def test_blog_disclosure_first_and_waits_for_link_card(monkeypatch):
+    from naver import post_naver
+    monkeypatch.delenv("AD_DISCLOSURE_MODE", raising=False)
+    p = build_blog(Item(id="1", title="제목", text="본문", link="https://naver.me/x", hashtags=["a"]), use_ai=False)
+    lines = [ln for ln in p.body.split("\n") if ln]
+    assert "수수료" in lines[0]                                   # 대가성 문구가 맨 앞
+    assert lines[-2] == "자세히 보기: https://naver.me/x" and lines[-1] == "#a"
+
+    events = []
+
+    class KB:
+        def type(self, text, delay=0): events.append(("type", text))
+        def press(self, key): events.append(("press", key))
+
+    class Page:
+        keyboard = KB()
+        def wait_for_timeout(self, ms): events.append(("wait", ms))
+
+    monkeypatch.setenv("NAVER_LINK_CARD_WAIT_SEC", "2")
+    monkeypatch.setattr(post_naver, "_click_first", lambda *a, **k: True)
+    post_naver._type_body(Page(), None, "앞줄\n링크 https://naver.me/x\n뒷줄")
+    i = events.index(("type", "링크 https://naver.me/x"))
+    assert events[i + 1:i + 4] == [("press", "Enter"), ("wait", 2000), ("press", "Control+End")]
+    assert events[-1] == ("type", "뒷줄")

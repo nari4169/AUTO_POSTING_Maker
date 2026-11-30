@@ -14,9 +14,11 @@ Playwright 는 지원하는 리눅스 버전(Debian 12/13, Ubuntu 22.04/24.04 �
 """
 from __future__ import annotations
 
+import os
 import shutil
+import sys
 
-from common.config import env
+from common.config import ConfigError, env
 
 SYSTEM_CANDIDATES = ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable")
 
@@ -29,8 +31,23 @@ def find_system_browser() -> str | None:
     return None
 
 
+def _check_display(headless: bool) -> None:
+    """화면이 보이는 브라우저(headless=False)는 화면(X 서버)이 있어야 뜬다. SSH 창에는 화면이 없다."""
+    if headless or not sys.platform.startswith("linux"):
+        return
+    if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+        return
+    raise ConfigError(
+        "브라우저 창을 띄울 화면이 없습니다(SSH 창에서 실행한 경우).\n"
+        "  1) VNC 로 파이 바탕화면에 접속해, 바탕화면의 터미널에서 실행하세요.  (네이버 로그인·연습 실행은 이 방법)\n"
+        "  2) 화면 없이 돌리려면 앞에 xvfb-run -a 를 붙이세요.  예) xvfb-run -a python -m naver.post_naver --count 1\n"
+        "     (자동 실행용 ./cron/run.sh 는 이미 xvfb-run 을 붙여 실행합니다)"
+    )
+
+
 def launch_browser(p, *, headless: bool):
     """Playwright(sync) 의 chromium 을 실행해 browser 를 돌려준다."""
+    _check_display(headless)
     explicit = env("NAVER_BROWSER_PATH")
     if explicit:
         return p.chromium.launch(executable_path=explicit, headless=headless)

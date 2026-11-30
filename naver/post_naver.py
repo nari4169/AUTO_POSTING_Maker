@@ -120,12 +120,18 @@ def _type_body(page, editor, body: str) -> None:
     ok = _click_first(page, BODY_SELECTORS, roots=[editor])
     if not ok:
         raise NotSent("본문 입력칸을 찾지 못했습니다.")
+    # 링크(https://...)를 입력하고 Enter 를 치면 에디터가 잠시 뒤 "링크 미리보기 카드"를 끼워 넣는다.
+    # 바로 다음 줄을 입력하면 카드가 그 글자들 사이에 끼므로, 카드가 들어올 때까지 기다린 뒤 글 끝으로 이동한다.
+    card_wait_ms = int(float(env("NAVER_LINK_CARD_WAIT_SEC", "4") or 4) * 1000)
     lines = body.replace("\r\n", "\n").split("\n")
     for i, line in enumerate(lines):
         if line:
             page.keyboard.type(line, delay=8)
         if i < len(lines) - 1:
             page.keyboard.press("Enter")
+            if "http://" in line or "https://" in line:
+                page.wait_for_timeout(card_wait_ms)
+                page.keyboard.press("Control+End")
 
 
 PUBLISH_SELECTORS = [
