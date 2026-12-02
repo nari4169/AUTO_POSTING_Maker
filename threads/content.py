@@ -42,9 +42,14 @@ def make_hook(item: Item, max_chars: int) -> str | None:
         "너는 한국어 SNS 카피라이터다. 아래 정보를 바탕으로 Threads 게시글 본문을 "
         f"{max_chars}자 이내로 써라. 첫 문장은 스크롤을 멈추게 하는 질문이나 의외의 사실로 시작한다. "
         "링크, 해시태그, 광고 문구는 쓰지 말고 설명 없이 본문만 출력한다.\n\n"
+        f"{ai.FACT_RULES + chr(10) + chr(10) if item.link else ''}"
         f"제목: {item.title}\n내용: {item.text}"
     )
-    return ai.generate_text(prompt, max_chars=max_chars)
+    text = ai.generate_text(prompt, max_chars=max_chars)
+    if text and item.link and ai.unsupported_claims(text, f"{item.title} {item.text}"):
+        print("  [ai] 상품 정보에 없는 표현이 있어 AI 글을 쓰지 않고 상품 정보를 그대로 씁니다.")
+        return None
+    return text
 
 
 def weighted_len(text: str) -> int:

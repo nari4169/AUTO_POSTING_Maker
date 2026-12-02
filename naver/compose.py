@@ -20,9 +20,16 @@ def _ai_body(item: Item) -> str | None:
         "너는 한국어 블로그 작성자다. 아래 주제로 네이버 블로그 글 본문을 600~900자로 써라. "
         "인사말 1~2줄, 핵심 내용 3~4문단, 마무리 1줄 구성. 문단 사이는 빈 줄로 구분한다. "
         "마크다운 기호(#, *, `)는 쓰지 말고 본문만 출력한다.\n\n"
+        f"{ai.FACT_RULES + chr(10) + chr(10) if item.link else ''}"
         f"주제: {item.title}\n참고 내용: {item.text}"
     )
-    return ai.generate_text(prompt, max_chars=3000)
+    text = ai.generate_text(prompt, max_chars=3000)
+    if text and item.link:   # 제휴 글: 정보에 없는 후기·보증 같은 표현이 새로 들어갔으면 AI 글을 쓰지 않는다
+        bad = ai.unsupported_claims(text, f"{item.title} {item.text}")
+        if bad:
+            print(f"  [ai] 상품 정보에 없는 표현({', '.join(bad)})이 있어 AI 글을 쓰지 않고 상품 정보를 그대로 씁니다.")
+            return None
+    return text
 
 
 def build_post(item: Item, *, use_ai: bool = True) -> BlogPost:

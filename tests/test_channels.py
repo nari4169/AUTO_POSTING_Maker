@@ -399,3 +399,52 @@ def test_blog_disclosure_first_and_waits_for_link_card(monkeypatch):
     i = events.index(("type", "링크 https://naver.me/x"))
     assert events[i + 1:i + 4] == [("press", "Enter"), ("wait", 2000), ("press", "Control+End")]
     assert events[-1] == ("type", "뒷줄")
+
+
+def test_publish_detects_post_url_with_wait_for_timeout(monkeypatch):
+    """발행 후 주소 확인: 대소문자 무관, 프레임 주소도 확인, 기다릴 때 time.sleep 이 아닌 page.wait_for_timeout 사용."""
+    from naver import post_naver as pn
+    assert pn.PUBLISH_SELECTORS and pn.CONFIRM_SELECTORS
+
+    class Frame:
+        def __init__(self, url): self.url = url
+
+    class P:
+        def __init__(self): self.url, self.frames, self.waits = "https://blog.naver.com/x?Redirect=Write", [], 0
+        def wait_for_timeout(self, ms):
+            self.waits += 1
+            if self.waits == 2:
+                self.url = "https://blog.naver.com/BillCoreaTech/224123456789"
+
+    page = P()
+    assert pn._post_url(page, "billcoreatech") is None
+    assert pn._post_url(type("Q", (), {"url": "https://blog.naver.com/PostWriteForm.naver?logNo=0", "frames": [Frame("https://blog.naver.com/PostView.naver?blogId=a&logNo=2241")]})(), "a")
+    assert pn._post_url(type("Q", (), {"url": "https://blog.naver.com/PostWriteForm.naver?logNo=0", "frames": []})(), "a") is None
+    monkeypatch.setattr(pn, "_dismiss_popups", lambda p: None)
+    monkeypatch.setattr(pn, "_click_first", lambda *a, **k: True)
+    got = pn._publish(page, "billcoreatech", timeout=30)
+    assert got.endswith("/224123456789") and page.waits >= 2
+
+
+def test_affiliate_ai_text_rejected_when_it_invents_claims(monkeypatch, capsys):
+    from common import ai
+    from threads.content import make_hook
+    from naver import compose
+    item = Item(id="1", title="무선 이어폰 A", text="판매가 50,000원 → 할인가 40,000원", link="https://naver.me/x")
+    assert ai.unsupported_claims("실제 사용 후기는 긍정적이고 1년 무상 A/S", item.text) == ["후기", "무상", "A/S"]
+    assert ai.unsupported_claims("할인가 40,000원", item.text) == []
+    prompts = []
+
+    def fake(prompt, **kw):
+        prompts.append(prompt)
+        return "사용 후기가 아주 좋아요. 1년 무상 A/S도 됩니다."
+
+    monkeypatch.setattr(ai, "generate_text", fake)
+    assert make_hook(item, 300) is None                       # 지어낸 표현 → AI 글 버림(원래 정보로 대체)
+    assert compose._ai_body(item) is None
+    assert all("지어내지 않는다" in p for p in prompts)       # 제휴 글에는 사실 규칙이 프롬프트에 들어감
+    monkeypatch.setattr(ai, "generate_text", lambda prompt, **kw: "이어폰을 소개합니다. 할인가 40,000원.")
+    assert make_hook(item, 300).startswith("이어폰을")
+    plain = Item(id="2", title="일상", text="짧은 글")          # 링크 없는 일반 글에는 적용하지 않음
+    monkeypatch.setattr(ai, "generate_text", lambda prompt, **kw: "후기를 남깁니다")
+    assert make_hook(plain, 300) == "후기를 남깁니다"

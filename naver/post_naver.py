@@ -154,14 +154,25 @@ def _publish(page, blog_id: str, timeout: float = 60.0) -> str:
     if not _click_first(page, CONFIRM_SELECTORS):
         raise PublishFailed("발행 확인 버튼을 찾지 못했습니다.")
 
-    # 발행되면 글쓰기 화면을 떠나 게시글 주소(.../{blog_id}/{logNo} 또는 PostView)로 이동한다
+    # 발행되면 글쓰기 화면을 떠나 게시글 주소(.../{blog_id}/{logNo} 또는 PostView)로 이동한다.
+    # 주의: 기다릴 때는 time.sleep 이 아니라 page.wait_for_timeout 을 써야 한다. Playwright(sync) 는
+    #       wait_for_timeout 을 부르는 동안에만 브라우저의 이동 소식을 받으므로, time.sleep 을 쓰면 주소가 갱신되지 않는다.
     deadline = time.time() + timeout
     while time.time() < deadline:
-        url = page.url
-        if re.search(rf"blog\.naver\.com/{re.escape(blog_id)}/\d+", url) or "PostView" in url or "logNo=" in url:
+        url = _post_url(page, blog_id)
+        if url:
             return url
-        time.sleep(1)
-    raise PublishFailed("발행 후 게시글 화면으로 이동하지 않았습니다(발행 여부 확인 필요).")
+        page.wait_for_timeout(1000)
+    raise PublishFailed(f"발행 후 게시글 화면으로 이동하지 않았습니다(발행 여부 확인 필요). 마지막 주소: {page.url}")
+
+
+def _post_url(page, blog_id: str) -> str | None:
+    """지금 화면(또는 그 안의 프레임)이 발행된 게시글이면 그 주소를 돌려준다."""
+    for url in [page.url] + [f.url for f in page.frames]:
+        if (re.search(rf"blog\.naver\.com/{re.escape(blog_id)}/\d+", url, re.I)
+                or "PostView" in url or re.search(r"logNo=[1-9]\d+", url)):
+            return url
+    return None
 
 
 def _debug_screenshot(page, name: str) -> None:
